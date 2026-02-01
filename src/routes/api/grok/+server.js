@@ -1,13 +1,12 @@
 import { SECRET_GROK_API_KEY } from "$env/static/private";
+import { failedRequest, successfullRequest } from "$lib/utils/requestFormatter";
+import { json } from "@sveltejs/kit";
 
 export const POST = async ({ request }) => {
     const { query } = await request.json();
 
     if (!query) {
-        return new Response(
-            JSON.stringify({ error: "query is required" }),
-            { status: 400 }
-        );
+        return json(failedRequest('query is required'));
     }
 
     const res = await fetch("https://api.x.ai/v1/responses", {
@@ -26,10 +25,7 @@ export const POST = async ({ request }) => {
 
     if (!res.ok) {
         const text = await res.text();
-        return new Response(
-            JSON.stringify({ error: "Grok request failed", details: text }),
-            { status: res.status }
-        );
+        return json(failedRequest('Grok request failed: ' + text));
     }
 
     const response = await res.json();
@@ -70,14 +66,10 @@ export const POST = async ({ request }) => {
     urls = [...new Set(urls)];
     searchQueries = [...new Set(searchQueries)];
 
-    return new Response(
-        JSON.stringify({
-            urls,
-            searchQueries,
-            response
-        }),
-        {
-            headers: { "Content-Type": "application/json" }
-        }
-    );
+    return json(successfullRequest({
+        urls,
+        searchQueries,
+        raw: response,
+        model: 'grok'
+    }));
 };

@@ -1,14 +1,13 @@
 import OpenAI from "openai";
 import { SECRET_OPENAI_API_KEY } from "$env/static/private";
+import { json } from "@sveltejs/kit";
+import { failedRequest, successfullRequest } from "$lib/utils/requestFormatter";
 
 export const POST = async ({ request }) => {
     const { query } = await request.json();
 
     if (!query) {
-        return new Response(
-            JSON.stringify({ error: "query is required" }),
-            { status: 400 }
-        );
+        return json(failedRequest('query is required'));
     }
 
     const client = new OpenAI({
@@ -49,14 +48,10 @@ export const POST = async ({ request }) => {
         })
     }
 
-    return new Response(
-        JSON.stringify({
-            urls,
-            searchQueries,
-            response
-        }),
-        {
-            headers: { "Content-Type": "application/json" }
-        }
-    );
+    return json(successfullRequest({
+        urls,
+        searchQueries,
+        raw: response,
+        model: 'openai'
+    }));
 };

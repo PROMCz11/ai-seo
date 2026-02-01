@@ -1,13 +1,12 @@
 import { SECRET_GEMINI_API_KEY } from "$env/static/private";
+import { failedRequest, successfullRequest } from "$lib/utils/requestFormatter";
+import { json } from "@sveltejs/kit";
 
 export const POST = async ({ request }) => {
     const { query } = await request.json();
 
     if (!query) {
-        return new Response(
-            JSON.stringify({ error: "query is required" }),
-            { status: 400 }
-        );
+        return json(failedRequest('query is required'));
     }
 
     const res = await fetch(
@@ -42,13 +41,7 @@ export const POST = async ({ request }) => {
 
     if (!res.ok) {
         const text = await res.text();
-        return new Response(
-            JSON.stringify({
-                error: "Gemini request failed",
-                details: text
-            }),
-            { status: res.status }
-        );
+        return json(failedRequest('Gemini request failed'));
     }
 
     const data = await res.json();
@@ -77,14 +70,10 @@ export const POST = async ({ request }) => {
         }
     }
 
-    return new Response(
-        JSON.stringify({
-            urls: [...new Set(urls)],
-            searchQueries: [...new Set(searchQueries)],
-            raw: data
-        }),
-        {
-            headers: { "Content-Type": "application/json" }
-        }
-    );
+    return json(successfullRequest({
+        urls: [...new Set(urls)],
+        searchQueries: [...new Set(searchQueries)],
+        raw: data,
+        model: 'gemini'
+    }));
 };

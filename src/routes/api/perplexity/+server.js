@@ -1,13 +1,12 @@
 import { SECRET_PERPLEXITY_API_KEY } from "$env/static/private";
+import { failedRequest, successfullRequest } from "$lib/utils/requestFormatter";
+import { json } from "@sveltejs/kit";
 
 export const POST = async ({ request }) => {
     const { query, max_results } = await request.json();
 
     if (!query) {
-        return new Response(
-            JSON.stringify({ error: "query is required" }),
-            { status: 400 }
-        );
+        return json(failedRequest('query is required'));
     }
 
     try {
@@ -28,10 +27,7 @@ export const POST = async ({ request }) => {
 
         if (!res.ok) {
             const text = await res.text();
-            return new Response(
-                JSON.stringify({ error: "Perplexity search failed", details: text }),
-                { status: 500 }
-            );
+            return json(failedRequest('Perplexity request failed: ' + text));
         }
 
         const data = await res.json();
@@ -41,14 +37,8 @@ export const POST = async ({ request }) => {
             ? data.results.map(r => r.url).filter(Boolean)
             : [];
 
-        return new Response(
-            JSON.stringify({ urls, results: data.results }),
-            { headers: { "Content-Type": "application/json" } }
-        );
+        return json(successfullRequest({ urls, results: data.results, model: 'perplexity' }));
     } catch (err) {
-        return new Response(
-            JSON.stringify({ error: err.message }),
-            { status: 500 }
-        );
+        return json(failedRequest(err.message));
     }
 };
