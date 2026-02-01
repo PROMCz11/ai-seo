@@ -16,10 +16,14 @@ export const POST = async ({ request }) => {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            model: "grok-4-1-fast-reasoning",
-            input: query,
+            model: "grok-4-fast",
+            input: `Provide only URLs and search queries for: ${query}`,
             tools: [{ type: "web_search" }],
-            tool_choice: "auto"
+            tool_choice: "auto",
+            max_output_tokens: 512,
+            max_tool_calls: 1,
+            search_context_size: "small",
+            temperature: 0
         })
     });
 

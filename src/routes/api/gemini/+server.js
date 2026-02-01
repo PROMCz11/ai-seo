@@ -20,7 +20,8 @@ export const POST = async ({ request }) => {
                 contents: [
                     {
                         role: "user",
-                        parts: [{ text: query }]
+                        parts: [{ text: query }],
+                        maxOutputTokens: 512
                     }
                 ],
 

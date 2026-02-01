@@ -16,9 +16,13 @@ export const POST = async ({ request }) => {
 
     const response = await client.responses.create({
         model: "gpt-5-mini",
-        input: query,
-        tools: [{ type: "web_search" }],
-        tool_choice: "auto"
+        input: `Return only URLs & search queries relevant to: ${query}`,
+        tools: [{ type: "web_search", search_context_size: "low" }],
+        tool_choice: "auto",
+        max_output_tokens: 512,
+        reasoning: {
+            effort: 'low'
+        }
     });
 
     let urls = [];
