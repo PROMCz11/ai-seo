@@ -22,7 +22,8 @@ export const POST = async ({ request }) => {
         max_output_tokens: 512,
         reasoning: {
             effort: 'low'
-        }
+        },
+        include: ["web_search_call.action.sources"]
     });
 
     let urls = [];
@@ -30,27 +31,33 @@ export const POST = async ({ request }) => {
 
     const searchCalls = response.output.filter(o => o.type === 'web_search_call');
 
-    searchQueries = searchCalls.filter(c => {
-        return c.action?.type === 'search'
-    })?.map(c => c.action.queries);
+    searchQueries = searchCalls
+        .filter(c => c.action?.type === 'search')
+        .flatMap(c => c.action?.queries || []);
 
-    urls = searchCalls.filter(c => {
-        return c.action?.type === 'open_page'
-    })?.map(c => c.url);
+    urls = searchCalls
+        .flatMap(c => c.action?.sources || [])
+        .filter(s => s.type === 'url' && s.url)
+        .map(s => s.url);
 
     const message = response.output.find(o => o.type === 'message');
 
     if (message) {
-        message.content.filter(c => c.type === 'output_text').forEach(c => {
-            if (c.annotations?.length) {
-                c.annotations.forEach(a => {
-                    if (a.type === 'url_citation') {
-                        urls.push(a.url);
-                    }
-                })
-            }
-        })
+        message.content
+            .filter(c => c.type === 'output_text')
+            .forEach(c => {
+                if (c.annotations?.length) {
+                    c.annotations.forEach(a => {
+                        if (a.type === 'url_citation' && a.url) {
+                            urls.push(a.url);
+                        }
+                    });
+                }
+            });
     }
+
+    urls = [...new Set(urls)];
+    searchQueries = [...new Set(searchQueries)];
 
     return json(successfullRequest({
         urls,
